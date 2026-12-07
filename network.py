@@ -35,9 +35,7 @@ KINDS = ["real", "random", "small_world", "scale_free"]
 saved_grid = None
 
 
-# ----------------------------------------------------------------------------------------
 # Part 1: the real grid
-# ----------------------------------------------------------------------------------------
 
 def real_grid():
     """
@@ -64,9 +62,7 @@ def real_grid():
     return saved_grid.copy()  # hand out a copy, keep the original safe
 
 
-# ----------------------------------------------------------------------------------------
-# Part 2: helper functions used by the comparison networks
-# ----------------------------------------------------------------------------------------
+# Part 2: helper functions
 
 def match_edges(G, m, seed=None):
     """
@@ -149,10 +145,8 @@ def clean_up(G, kind, seed=None):
         our_network.graph["seed"] = seed
     return our_network
 
-
-# ----------------------------------------------------------------------------------------
 # Part 3: the comparison networks (same number of nodes and edges as the real grid)
-# ----------------------------------------------------------------------------------------
+
 
 def random_graph(n, m, seed=None):
     """
@@ -208,10 +202,8 @@ def scale_free_graph(n, m, seed=None):
     G = match_edges(G, m, seed=seed)
     return clean_up(G, "scale_free", seed)  # renumber and label
 
-
-# ----------------------------------------------------------------------------------------
 # Part 4: the one function model.py and experiments.py call
-# ----------------------------------------------------------------------------------------
+
 
 def get_network(kind, seed=None):
     """
@@ -238,9 +230,7 @@ def get_network(kind, seed=None):
     raise ValueError(f"unknown network {kind!r}, use one of {KINDS}")
 
 
-# ----------------------------------------------------------------------------------------
 # Part 5: checking the networks (like the prints we did on the karate club)
-# ----------------------------------------------------------------------------------------
 
 def check_network(G, name=""):
     """Print the basic numbers for one network."""
