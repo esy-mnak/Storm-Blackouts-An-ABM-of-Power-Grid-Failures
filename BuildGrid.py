@@ -32,12 +32,11 @@ import pandas as pd
 import geopandas as gpd
 from shapely.geometry import Point, LineString, Polygon, MultiPoint
 
-import networks  # for clean_up(), keep_biggest_piece() and where to save the grid
+import networks
 
-# parameters (the "open decisions" from the design doc; change them here)
+# parameters
 # (south, west, north, east): Ann Arbor to Detroit
 bbox = (42.10, -83.85, 42.50, -82.90)
-# keep lines at or above this voltage (the 120/230/345 kV backbone)
 min_voltage_kv = 100
 keep_untagged = True  # keep lines with no voltage written on them
 snap_m = 150  # a line end within this many meters of a substation connects to it
@@ -53,10 +52,8 @@ data_folder = os.path.dirname(networks.GRID_FILE)  # the data/ folder
 raw_file = os.path.join(data_folder, "osm_raw_se_mi.json")  # the raw download
 overpass_url = "https://overpass-api.de/api/interpreter"  # the OSM download service
 
-
-# ----------------------------------------------------------------------------------------
 # Downloading
-# ----------------------------------------------------------------------------------------
+
 
 def download_osm():
     """Ask OpenStreetMap for every substation and power line in the box, save it, return it."""
@@ -76,7 +73,7 @@ def download_osm():
     print("downloading from OpenStreetMap (can take a minute)...")
     response = requests.post(
         overpass_url, data={"data": query}, timeout=300)  # send the request
-    # stop with an error if the server said no (e.g. too busy)
+    # stop with an error if the server said no
     response.raise_for_status()
     raw = response.json()  # turn the answer into a Python dict
 
@@ -91,10 +88,7 @@ def download_osm():
     return raw
 
 
-# ----------------------------------------------------------------------------------------
-# Small helpers
-# ----------------------------------------------------------------------------------------
-
+# helper functions
 def read_voltage(tag):
     """
     Turn an OSM voltage tag into one number in kV, or None if there isn't one.
@@ -130,10 +124,8 @@ def outline_to_shape(coords):
     # open outline: wrap a shape around the points
     return MultiPoint(coords).convex_hull
 
-
-# ----------------------------------------------------------------------------------------
 # Steps 1-2: substations
-# ----------------------------------------------------------------------------------------
+
 
 def read_substations(raw):
     """Make a table of every substation (as a shape in meters), minus neighborhood ones."""
@@ -165,8 +157,8 @@ def read_substations(raw):
             continue
 
         rows.append({"osm_id": f"{thing['type']}/{thing['id']}",  # where it came from in OSM
-                     "name": tags.get("name"),  # station name (often missing)
-                     # who runs it (ITC, DTE, ...)
+                     "name": tags.get("name"),  # station name
+                     # who runs it
                      "operator": tags.get("operator"),
                      # transmission / distribution / ...
                      "substation": tags.get("substation"),
@@ -191,9 +183,7 @@ def read_substations(raw):
     return subs
 
 
-# ----------------------------------------------------------------------------------------
 # Step 3: power lines
-# ----------------------------------------------------------------------------------------
 
 def read_lines(raw):
     """Make a table of every power line (as a line in meters), keeping only high voltage."""
@@ -227,11 +217,8 @@ def read_lines(raw):
         f"step 3: {len(lines)} lines ({untagged} with no voltage), keeping {sum(keep)}")
     # only the kept lines, renumbered
     return lines[keep].reset_index(drop=True)
-
-
-# ----------------------------------------------------------------------------------------
 # Step 4: merge duplicate substations
-# ----------------------------------------------------------------------------------------
+
 
 def merge_substations(subs):
     """
@@ -283,9 +270,7 @@ def merge_substations(subs):
     return merged  # row number = substation id from here on
 
 
-# ----------------------------------------------------------------------------------------
 # Step 5: which substation does each line end touch?
-# ----------------------------------------------------------------------------------------
 
 def snap_line_ends(lines, subs):
     """
@@ -332,10 +317,8 @@ def snap_line_ends(lines, subs):
         f"step 5: {snapped} of {len(joined)} line ends touch a substation, the rest are junctions")
     return list_lines
 
-
-# ----------------------------------------------------------------------------------------
 # Step 6: join pieces of the same line back together
-# ----------------------------------------------------------------------------------------
+
 
 def stitch_lines(list_lines):
     """
@@ -390,9 +373,7 @@ def stitch_lines(list_lines):
     return list_edges
 
 
-# ----------------------------------------------------------------------------------------
 # Steps 7-9: build the network, keep the biggest piece, add info, save
-# ----------------------------------------------------------------------------------------
 
 def make_network(list_nodes, list_edges):
     """
